@@ -34,10 +34,10 @@ The CDN script tag loads the SDK automatically.
 
 ```html
 <!-- @datanet/core — JSON pub/sub -->
-<script src="https://cdn.jsdelivr.net/npm/@datanet/core@0.1/dist/datanet.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@datanet/core@0/dist/datanet.browser.min.js"></script>
 
 <!-- @datanet/p5 — p5.js addon (load after p5.js) -->
-<script src="https://cdn.jsdelivr.net/npm/@datanet/p5@0.1/dist/datanet-p5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@datanet/p5@0/dist/datanet-p5.min.js"></script>
 ```
 
 ### Node.js examples
@@ -59,7 +59,7 @@ Open `p5/live-scatter/index.html` in a browser, or paste `sketch.js` into the
 in **Sketch → HTML**:
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@datanet/p5@0.1/dist/datanet-p5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@datanet/p5@0/dist/datanet-p5.min.js"></script>
 ```
 
 ### Python examples
