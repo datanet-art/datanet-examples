@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataNet — browser pub/sub</title>
+  <style>
+    body { font-family: ui-monospace, monospace; background: #0d0d1a; color: #ccc; padding: 24px; max-width: 640px; }
+    h1 { font-size: 1rem; color: #e0e0ff; margin-bottom: 20px; }
+    label { display: block; font-size: 0.8rem; color: #888; margin-bottom: 4px; }
+    input { display: block; width: 100%; padding: 7px 10px; margin-bottom: 12px; font: inherit;
+            background: #12122a; color: #e0e0ff; border: 1px solid #2a2a55; border-radius: 4px; box-sizing: border-box; }
+    .row { display: flex; gap: 8px; margin-bottom: 16px; }
+    button { font: inherit; padding: 7px 16px; cursor: pointer; background: #1e1e50;
+             color: #c0c0ff; border: 1px solid #3a3a70; border-radius: 4px; }
+    button:hover { background: #2a2a6a; }
+    button:disabled { opacity: 0.4; cursor: default; }
+    #status { font-size: 0.85rem; margin-bottom: 16px; padding: 6px 10px;
+              background: #0a0a1a; border-left: 3px solid #444; border-radius: 2px; }
+    #status.connected { border-color: #4c4; color: #9f9; }
+    #status.error     { border-color: #c44; color: #f99; }
+    #log { white-space: pre-wrap; font-size: 0.82rem; color: #9f9; margin-top: 4px;
+           max-height: 320px; overflow-y: auto; }
+    #log .tx { color: #99f; }
+    #log .err { color: #f88; }
+  </style>
+</head>
+<body>
+  <h1>DataNet — browser pub/sub</h1>
+
+  <label>API key</label>
+  <input id="api-key" placeholder="ak_..." />
+
+  <label>Channel</label>
+  <input id="channel" placeholder="project.your_project_id.demo" />
+
+  <div class="row">
+    <button id="btn-connect">Connect</button>
+    <button id="btn-send" disabled>Publish test message</button>
+    <button id="btn-disconnect" disabled>Disconnect</button>
+  </div>
+
+  <div id="status">idle</div>
+  <div id="log"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@datanet/core@0.1/dist/datanet.browser.min.js"></script>
+  <script>
+    let client = null;
+    let channel = "";
+
+    const statusEl  = document.getElementById("status");
+    const logEl     = document.getElementById("log");
+    const btnConn   = document.getElementById("btn-connect");
+    const btnSend   = document.getElementById("btn-send");
+    const btnDisc   = document.getElementById("btn-disconnect");
+
+    function log(line, cls) {
+      const span = document.createElement("span");
+      if (cls) span.className = cls;
+      span.textContent = `${line}\n`;
+      logEl.prepend(span);
+    }
+
+    function setStatus(text, cls) {
+      statusEl.textContent = text;
+      statusEl.className = cls || "";
+    }
+
+    btnConn.addEventListener("click", () => {
+      const apiKey = document.getElementById("api-key").value.trim();
+      channel = document.getElementById("channel").value.trim();
+
+      if (!apiKey || !channel) {
+        setStatus("Enter an API key and channel first.", "error");
+        return;
+      }
+
+      if (client) { client.disconnect(); client = null; }
+
+      client = new DataNet({ apiKey, deviceId: "browser-example" });
+
+      client.on("connect", () => {
+        setStatus("Connected — listening on " + channel, "connected");
+        btnSend.disabled = false;
+        btnDisc.disabled = false;
+        btnConn.disabled = true;
+        client.subscribe(channel, (data, meta) => {
+          const when = new Date(meta.timestamp).toLocaleTimeString();
+          log(`${when} ← ${JSON.stringify(data)}`);
+        });
+      });
+
+      client.on("disconnect", () => {
+        setStatus("Disconnected");
+        btnSend.disabled = true;
+        btnDisc.disabled = true;
+        btnConn.disabled = false;
+      });
+
+      client.on("error", (err) => {
+        log(`error: ${err.message ?? err}`, "err");
+        setStatus("Error — see log", "error");
+      });
+
+      setStatus("Connecting…");
+      btnConn.disabled = true;
+      client.connect().catch(() => {});
+    });
+
+    btnSend.addEventListener("click", () => {
+      if (!client) return;
+      const payload = { hello: "from the browser", sentAt: Date.now() };
+      client.publish(channel, payload);
+      log(`→ ${JSON.stringify(payload)}`, "tx");
+    });
+
+    btnDisc.addEventListener("click", () => {
+      if (client) client.disconnect();
+    });
+  </script>
+</body>
+</html>

@@ -67,7 +67,7 @@ web_modules/
 
 # dotenv environment variable files
 .env
-.env.*
+.env*
 !.env.example
 
 # parcel-bundler cache (https://parceljs.org/)
@@ -124,6 +124,11 @@ dist
 
 # Stores VSCode versions used for testing VSCode extensions
 .vscode-test
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
 
 # pnpm
 .pnpm-store

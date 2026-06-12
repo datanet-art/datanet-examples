@@ -1,2 +1,82 @@
 # datanet-examples
-Example projects for the DataNet realtime platform — browser, Node.js, Python, p5.js, Arduino/ESP32, Processing, and TouchDesigner.
+
+Standalone example projects for the [DataNet](https://datanet.art) realtime platform.
+Each directory is self-contained and uses published SDK packages — no monorepo setup needed.
+
+---
+
+## Examples
+
+| Path | SDK | What it shows |
+|---|---|---|
+| [`browser/basic-subscribe`](browser/basic-subscribe) | `@datanet/core` | Browser pub/sub — connect, subscribe, publish JSON |
+| [`browser/binary-dmx`](browser/binary-dmx) | `@datanet/core` | Browser DMX sender — 4-fixture sliders sending `binary/dmx` frames |
+| [`node/pubsub`](node/pubsub) | `@datanet/core` | Node.js publisher + subscriber — JSON messages, env-based config |
+| [`node/binary-dmx`](node/binary-dmx) | `@datanet/core` | Node.js rainbow DMX sweep over a binary channel |
+| [`p5/live-scatter`](p5/live-scatter) | `@datanet/p5` | p5.js live scatter plot — global mode, pub/sub, touch/mouse input |
+| [`python/sensor-publisher`](python/sensor-publisher) | `datanet-sdk` | Simulated sensor publisher in Python |
+| [`arduino/serial-sensor`](arduino/serial-sensor) | — | Arduino sketch emitting JSON readings over USB serial |
+| [`arduino/serial-bridge`](arduino/serial-bridge) | `@datanet/core` / `datanet-sdk` | Node.js and Python bridges forwarding serial JSON to DataNet |
+
+---
+
+## Quick start
+
+### Get an API key
+
+Sign up at [app.datanet.art](https://app.datanet.art) and create a project.
+Your API key looks like `ak_...` and your channel looks like `project.<pid>.demo`.
+
+### Browser examples
+
+Open `index.html` directly in a browser — no build step required.
+The CDN script tag loads the SDK automatically.
+
+```html
+<!-- @datanet/core — JSON pub/sub -->
+<script src="https://cdn.jsdelivr.net/npm/@datanet/core@0.1/dist/datanet.browser.min.js"></script>
+
+<!-- @datanet/p5 — p5.js addon (load after p5.js) -->
+<script src="https://cdn.jsdelivr.net/npm/@datanet/p5@0.1/dist/datanet-p5.min.js"></script>
+```
+
+### Node.js examples
+
+```bash
+cd node/pubsub          # or node/binary-dmx
+cp .env.example .env    # add your DATANET_API_KEY and DATANET_CHANNEL
+npm install
+node publish.mjs        # or: node subscribe.mjs
+```
+
+Requires Node.js ≥ 20. Node 22+ has `WebSocket` built in; Node 20–21 uses the
+`ws` package (listed in each example's `package.json`).
+
+### p5.js examples
+
+Open `p5/live-scatter/index.html` in a browser, or paste `sketch.js` into the
+[p5.js Web Editor](https://editor.p5js.org) after adding the DataNet script tag
+in **Sketch → HTML**:
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/@datanet/p5@0.1/dist/datanet-p5.min.js"></script>
+```
+
+### Python examples
+
+```bash
+cd python/sensor-publisher
+pip install datanet-sdk
+cp .env.example .env    # add your credentials
+python publish.py
+```
+
+---
+
+## SDK references
+
+| SDK | npm / PyPI | Source |
+|---|---|---|
+| `@datanet/core` | [npmjs.com/package/@datanet/core](https://www.npmjs.com/package/@datanet/core) | [datanet-js](https://github.com/datanet-art/datanet-js) |
+| `@datanet/p5` | [npmjs.com/package/@datanet/p5](https://www.npmjs.com/package/@datanet/p5) | [datanet-js](https://github.com/datanet-art/datanet-js) |
+| `datanet-sdk` | [pypi.org/project/datanet-sdk](https://pypi.org/project/datanet-sdk) | [datanet-python](https://github.com/datanet-art/datanet-python) |

@@ -1,0 +1,15 @@
+{
+  "name": "datanet-example-node-binary-dmx",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node publish.mjs"
+  },
+  "dependencies": {
+    "@datanet/core": "^0.1.0",
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

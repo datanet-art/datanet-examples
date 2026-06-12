@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataNet — browser DMX sender</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: ui-monospace, monospace; background: #0d0d0f; color: #ccc;
+           padding: 24px; max-width: 700px; }
+    h1 { font-size: 1rem; color: #e0e0ff; margin-bottom: 4px; }
+    p.sub { font-size: 0.8rem; color: #666; margin-bottom: 20px; }
+    label { display: block; font-size: 0.8rem; color: #888; margin-bottom: 4px; }
+    input[type=text] { display: block; width: 100%; padding: 7px 10px; margin-bottom: 12px;
+                       font: inherit; background: #12122a; color: #e0e0ff;
+                       border: 1px solid #2a2a55; border-radius: 4px; }
+    .row { display: flex; gap: 8px; margin-bottom: 16px; }
+    button { font: inherit; padding: 7px 16px; cursor: pointer; background: #1e1e50;
+             color: #c0c0ff; border: 1px solid #3a3a70; border-radius: 4px; }
+    button:hover { background: #2a2a6a; }
+    button:disabled { opacity: 0.35; cursor: default; }
+
+    #status { font-size: 0.82rem; margin-bottom: 20px; padding: 6px 10px;
+              background: #0a0a1a; border-left: 3px solid #444; border-radius: 2px; }
+    #status.connected { border-color: #4c4; color: #9f9; }
+    #status.error     { border-color: #c44; color: #f99; }
+
+    /* DMX fixture grid */
+    .fixtures { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .fixture { background: #12121e; border: 1px solid #1e1e3a; border-radius: 6px; padding: 12px; }
+    .fixture-name { font-size: 0.75rem; color: #aaa; margin-bottom: 8px; }
+    .ch-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .ch-label { font-size: 0.7rem; color: #666; width: 48px; flex-shrink: 0; }
+    .ch-row input[type=range] { flex: 1; accent-color: #6060cc; cursor: pointer; }
+    .ch-val { font-size: 0.7rem; color: #99f; width: 28px; text-align: right; flex-shrink: 0; }
+
+    /* Swatch preview */
+    .swatch { height: 32px; border-radius: 4px; margin-top: 4px; transition: background 0.1s; }
+
+    #log { white-space: pre-wrap; font-size: 0.78rem; color: #777; max-height: 160px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <h1>DataNet — browser DMX sender</h1>
+  <p class="sub">Adjust fixture channels; frames are sent as <code>binary/dmx</code> on every slider change.</p>
+
+  <label>API key</label>
+  <input type="text" id="api-key" placeholder="ak_..." />
+
+  <label>Binary channel</label>
+  <input type="text" id="channel" placeholder="project.your_project_id.lighting.dmx" />
+
+  <div class="row">
+    <button id="btn-connect">Connect</button>
+    <button id="btn-disconnect" disabled>Disconnect</button>
+  </div>
+
+  <div id="status">idle</div>
+
+  <!-- Fixture strips — each represents 4 consecutive DMX channels (dimmer, R, G, B) -->
+  <div class="fixtures" id="fixtures"></div>
+
+  <div id="log"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@datanet/core@0.1/dist/datanet.browser.min.js"></script>
+  <script>
+    // ── fixture definition ──────────────────────────────────────────────────
+    // Each fixture occupies 4 DMX addresses starting at `start` (1-based).
+    const FIXTURES = [
+      { name: "Fixture 1", start: 1,  channels: ["Dimmer", "Red", "Green", "Blue"] },
+      { name: "Fixture 2", start: 5,  channels: ["Dimmer", "Red", "Green", "Blue"] },
+      { name: "Fixture 3", start: 9,  channels: ["Dimmer", "Red", "Green", "Blue"] },
+      { name: "Fixture 4", start: 13, channels: ["Dimmer", "Red", "Green", "Blue"] },
+    ];
+
+    const UNIVERSE_SIZE = 512;
+    const dmxValues = new Uint8Array(UNIVERSE_SIZE); // full 512-byte universe, starts at 0
+
+    // ── build fixture UI ────────────────────────────────────────────────────
+    const fixturesEl = document.getElementById("fixtures");
+
+    FIXTURES.forEach((fx, fi) => {
+      const card = document.createElement("div");
+      card.className = "fixture";
+      card.innerHTML = `<div class="fixture-name">${fx.name} (ch ${fx.start}–${fx.start + fx.channels.length - 1})</div>`;
+
+      const swatch = document.createElement("div");
+      swatch.className = "swatch";
+      swatch.id = `swatch-${fi}`;
+
+      fx.channels.forEach((chName, ci) => {
+        const dmxAddr = fx.start - 1 + ci; // 0-based index into dmxValues
+        const row = document.createElement("div");
+        row.className = "ch-row";
+
+        const lbl  = document.createElement("span");
+        lbl.className = "ch-label";
+        lbl.textContent = chName;
+
+        const slider = document.createElement("input");
+        slider.type = "range";
+        slider.min = 0; slider.max = 255; slider.value = 0;
+
+        const val = document.createElement("span");
+        val.className = "ch-val";
+        val.textContent = "0";
+
+        slider.addEventListener("input", () => {
+          const v = parseInt(slider.value, 10);
+          val.textContent = v;
+          dmxValues[dmxAddr] = v;
+          updateSwatch(fi);
+          sendFrame();
+        });
+
+        row.append(lbl, slider, val);
+        card.appendChild(row);
+      });
+
+      card.appendChild(swatch);
+      fixturesEl.appendChild(card);
+    });
+
+    function updateSwatch(fi) {
+      const fx = FIXTURES[fi];
+      const base = fx.start - 1;
+      const dim  = dmxValues[base] / 255;
+      const r    = Math.round(dmxValues[base + 1] * dim);
+      const g    = Math.round(dmxValues[base + 2] * dim);
+      const b    = Math.round(dmxValues[base + 3] * dim);
+      document.getElementById(`swatch-${fi}`).style.background = `rgb(${r},${g},${b})`;
+    }
+
+    // ── DataNet ─────────────────────────────────────────────────────────────
+    let client  = null;
+    let channel = "";
+    let framesSent = 0;
+
+    const statusEl = document.getElementById("status");
+    const logEl    = document.getElementById("log");
+    const btnConn  = document.getElementById("btn-connect");
+    const btnDisc  = document.getElementById("btn-disconnect");
+
+    function log(line) {
+      logEl.textContent = `${line}\n${logEl.textContent}`.slice(0, 3000);
+    }
+
+    function setStatus(text, cls) {
+      statusEl.textContent = text;
+      statusEl.className = cls || "";
+    }
+
+    function sendFrame() {
+      if (!client || !client.connected) return;
+
+      // buildDmxFrame clamps values 0-255 and pads to `length` bytes.
+      const frame = DataNet.buildDmxFrame(Array.from(dmxValues.slice(0, 16)), 16);
+
+      client.publishBinary(channel, frame, {
+        contentType: "binary/dmx",
+        metadata: { universe: 0, format: "dmx512" },
+      });
+
+      framesSent++;
+      log(`→ frame #${framesSent}  ${frame.byteLength}B  ` +
+          `ch1-4: [${dmxValues[0]},${dmxValues[1]},${dmxValues[2]},${dmxValues[3]}]`);
+    }
+
+    btnConn.addEventListener("click", () => {
+      const apiKey = document.getElementById("api-key").value.trim();
+      channel = document.getElementById("channel").value.trim();
+
+      if (!apiKey || !channel) {
+        setStatus("Enter an API key and channel first.", "error");
+        return;
+      }
+
+      if (client) { client.disconnect(); client = null; }
+
+      client = new DataNet({ apiKey, deviceId: "browser-dmx-sender" });
+
+      client.on("connect", () => {
+        setStatus("Connected — move sliders to send DMX frames", "connected");
+        btnConn.disabled = true;
+        btnDisc.disabled = false;
+      });
+
+      client.on("disconnect", () => {
+        setStatus("Disconnected");
+        btnConn.disabled = false;
+        btnDisc.disabled = true;
+      });
+
+      client.on("error", (err) => {
+        log(`error: ${err.message ?? err}`);
+        setStatus("Error — see log", "error");
+      });
+
+      setStatus("Connecting…");
+      btnConn.disabled = true;
+      client.connect().catch(() => {});
+    });
+
+    btnDisc.addEventListener("click", () => {
+      if (client) client.disconnect();
+    });
+  </script>
+</body>
+</html>

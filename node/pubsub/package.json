@@ -1,0 +1,16 @@
+{
+  "name": "datanet-example-node-pubsub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "publish": "node publish.mjs",
+    "subscribe": "node subscribe.mjs"
+  },
+  "dependencies": {
+    "@datanet/core": "^0.1.0",
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
