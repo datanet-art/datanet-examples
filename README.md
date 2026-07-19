@@ -14,9 +14,10 @@ Each directory is self-contained and uses published SDK packages — no monorepo
 | [`node/pubsub`](node/pubsub) | `@datanet/core` | Node.js publisher + subscriber — JSON messages, env-based config |
 | [`node/binary-dmx`](node/binary-dmx) | `@datanet/core` | Node.js rainbow DMX sweep over a binary channel |
 | [`p5/live-scatter`](p5/live-scatter) | `@datanet/p5` | p5.js live scatter plot — global mode, pub/sub, touch/mouse input |
-| [`react`](react) | `@datanet/core` | Vite + React collaborative room — shared drawing/clear, pulses, raw messages, and presence |
-| [`nextjs`](nextjs) | `@datanet/core` | Next.js 14 App Router port of the collaborative live room |
-| [`react-native`](react-native) | `@datanet/core` | Bare React Native live room for iOS and Android |
+| [`react-basic`](react-basic) | `@datanet/core` | **Beginner** Vite + React pub/sub — connect, publish JSON, and receive messages |
+| [`react`](react) | `@datanet/core` | **Advanced / full application** Vite + React Live Room |
+| [`nextjs`](nextjs) | `@datanet/core` | **Advanced / full application** Next.js 14 Live Room |
+| [`react-native`](react-native) | `@datanet/core` | **Advanced / full application** bare React Native Live Room for iOS and Android |
 | [`python/sensor-publisher`](python/sensor-publisher) | `datanet-sdk` | Simulated sensor publisher in Python |
 | [`arduino/serial-sensor`](arduino/serial-sensor) | — | Arduino sketch emitting JSON readings over USB serial |
 | [`arduino/serial-bridge`](arduino/serial-bridge) | `@datanet/core` / `datanet-sdk` | Node.js and Python bridges forwarding serial JSON to DataNet |
@@ -55,10 +56,26 @@ node publish.mjs        # or: node subscribe.mjs
 Requires Node.js ≥ 20. Node 22+ has `WebSocket` built in; Node 20–21 uses the
 `ws` package (listed in each example's `package.json`).
 
-### React example
+### Beginner React example
 
-The React examples require `@datanet/core` 0.1.2 or newer, which includes the
-presence helper used by the live-room roster.
+Start here if you are learning DataNet with React. This example keeps the
+complete connection and pub/sub flow in one component.
+
+```bash
+cd react-basic
+npm install
+npm run dev
+```
+
+Open the local URL, enter an API key and channel, connect, then publish a JSON
+message. Open a second browser tab on the same channel to see the message arrive
+in both places.
+
+### Advanced React Live Room
+
+The full-application React example adds presence, shared drawing and clearing,
+pulse events, persistence, and a raw message console. It requires
+`@datanet/core` 0.1.2 or newer for the presence helper.
 
 ```bash
 cd react
@@ -69,7 +86,7 @@ npm run dev
 Open the local URL and enter a Display Name, a canonical project channel such
 as `project.<pid>.live-room`, and an API key with presence access.
 
-### Next.js example
+### Advanced Next.js Live Room
 
 ```bash
 cd nextjs
@@ -82,7 +99,7 @@ during server rendering. This example intentionally targets Next.js 14 to match
 the accompanying spec; review the current Next.js support policy before using
 that version in a production deployment.
 
-### React Native example
+### Advanced React Native Live Room
 
 ```bash
 cd react-native
