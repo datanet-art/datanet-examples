@@ -1,0 +1,13 @@
+{
+  "migIndex": 1,
+  "data": [
+    {
+      "path": "assets/fonts/IBMPlexSans.ttf",
+      "sha1": "105e2a899b781c6a6d8e0de1864a494e7ea5c2ae"
+    },
+    {
+      "path": "assets/fonts/SpaceGrotesk.ttf",
+      "sha1": "dc03dcd18b41fb1d43c192aaa8519b0a33cde8b6"
+    }
+  ]
+}
