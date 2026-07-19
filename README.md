@@ -14,6 +14,9 @@ Each directory is self-contained and uses published SDK packages — no monorepo
 | [`node/pubsub`](node/pubsub) | `@datanet/core` | Node.js publisher + subscriber — JSON messages, env-based config |
 | [`node/binary-dmx`](node/binary-dmx) | `@datanet/core` | Node.js rainbow DMX sweep over a binary channel |
 | [`p5/live-scatter`](p5/live-scatter) | `@datanet/p5` | p5.js live scatter plot — global mode, pub/sub, touch/mouse input |
+| [`react`](react) | `@datanet/core` | Vite + React collaborative room — shared drawing/clear, pulses, raw messages, and presence |
+| [`nextjs`](nextjs) | `@datanet/core` | Next.js 14 App Router port of the collaborative live room |
+| [`react-native`](react-native) | `@datanet/core` | Bare React Native live room for iOS and Android |
 | [`python/sensor-publisher`](python/sensor-publisher) | `datanet-sdk` | Simulated sensor publisher in Python |
 | [`arduino/serial-sensor`](arduino/serial-sensor) | — | Arduino sketch emitting JSON readings over USB serial |
 | [`arduino/serial-bridge`](arduino/serial-bridge) | `@datanet/core` / `datanet-sdk` | Node.js and Python bridges forwarding serial JSON to DataNet |
@@ -51,6 +54,44 @@ node publish.mjs        # or: node subscribe.mjs
 
 Requires Node.js ≥ 20. Node 22+ has `WebSocket` built in; Node 20–21 uses the
 `ws` package (listed in each example's `package.json`).
+
+### React example
+
+The React examples require `@datanet/core` 0.1.2 or newer, which includes the
+presence helper used by the live-room roster.
+
+```bash
+cd react
+npm install
+npm run dev
+```
+
+Open the local URL and enter a Display Name, a canonical project channel such
+as `project.<pid>.live-room`, and an API key with presence access.
+
+### Next.js example
+
+```bash
+cd nextjs
+npm install
+npm run dev
+```
+
+The UI is client-rendered so browser storage and the WebSocket SDK never run
+during server rendering. This example intentionally targets Next.js 14 to match
+the accompanying spec; review the current Next.js support policy before using
+that version in a production deployment.
+
+### React Native example
+
+```bash
+cd react-native
+npm install
+```
+
+Continue with the platform setup and CocoaPods steps in the
+[`react-native/README.md`](react-native/README.md), then run `npm run ios` or
+`npm run android`.
 
 ### p5.js examples
 
