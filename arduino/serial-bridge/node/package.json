@@ -9,9 +9,12 @@
     "list-ports": "node -e \"import('serialport').then(m => m.SerialPort.list()).then(p => p.forEach(x => console.log(x.path, x.manufacturer || '')))\""
   },
   "dependencies": {
-    "serialport": "^12.0.0"
+    "@datanet/core": "^0.1.2",
+    "@serialport/parser-readline": "^12.0.0",
+    "serialport": "^12.0.0",
+    "ws": "^8.18.0"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   }
 }

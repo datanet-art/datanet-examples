@@ -7,22 +7,19 @@ any other Arduino sketch that emits JSON lines over USB serial.
 
 Requirements:
     Python 3.11+
-    pip install datanet-sdk pyserial
+    python -m pip install -r requirements.txt
 
 Usage:
-    python bridge.py                              # auto-detect port
-    SERIAL_PORT=/dev/ttyUSB0 python bridge.py    # Linux explicit port
-    SERIAL_PORT=/dev/tty.usbmodem* python bridge.py  # macOS explicit port
-    SERIAL_PORT=COM3 python bridge.py             # Windows explicit port
+    cp .env.example .env
+    python bridge.py
 
 Environment variables:
     DATANET_API_KEY   Your DataNet API key (required)
+    DATANET_CHANNEL   DataNet channel (required)
+    DATANET_DEVICE_ID Bridge device id (default: arduino-serial-python-bridge)
     SERIAL_PORT       Serial device path (auto-detected if not set)
     BAUD_RATE         Baud rate (default: 115200)
-    CHANNEL           DataNet channel (default: demo.serial.arduino)
-    API_URL           DataNet REST base URL (default: https://api.datanet.art)
-    WS_URL            DataNet WebSocket URL (default: wss://ws.datanet.art/ws)
-    ROUTE_BY_SENSOR   Set to "1" to publish to <CHANNEL>.<sensor> sub-channels
+    ROUTE_BY_SENSOR   Set to "1" to publish to <DATANET_CHANNEL>.<sensor>
     DEBUG             Set to "1" to log every message
 """
 
@@ -32,19 +29,23 @@ import asyncio
 import json
 import logging
 import os
+import sys
 import threading
+from pathlib import Path
 from typing import Optional
 
 import serial
 import serial.tools.list_ports
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).with_name(".env"))
 
 # ── Config ────────────────────────────────────────────────────────────────
 API_KEY         = os.environ.get("DATANET_API_KEY", "")
 SERIAL_PORT     = os.environ.get("SERIAL_PORT", "")
 BAUD_RATE       = int(os.environ.get("BAUD_RATE", "115200"))
-CHANNEL         = os.environ.get("CHANNEL", "demo.serial.arduino")
-API_URL         = os.environ.get("API_URL", "https://api.datanet.art").rstrip("/")
-WS_URL          = os.environ.get("WS_URL", "wss://ws.datanet.art/ws")
+CHANNEL         = os.environ.get("DATANET_CHANNEL", "")
+DEVICE_ID       = os.environ.get("DATANET_DEVICE_ID", "arduino-serial-python-bridge")
 ROUTE_BY_SENSOR = os.environ.get("ROUTE_BY_SENSOR", "") == "1"
 DEBUG           = os.environ.get("DEBUG", "") == "1"
 
@@ -54,8 +55,9 @@ logging.basicConfig(
 )
 log = logging.getLogger("datanet.bridge")
 
-if not API_KEY:
-    log.error("DATANET_API_KEY is required. Set it as an environment variable.")
+if not API_KEY or not CHANNEL or "your_api_key" in API_KEY:
+    log.error("Set DATANET_API_KEY and DATANET_CHANNEL in .env.")
+    log.error("Copy .env.example to .env, then replace the placeholders.")
     sys.exit(1)
 
 # ── Serial port auto-detection ────────────────────────────────────────────
@@ -96,7 +98,11 @@ async def run_bridge(port_path: str) -> None:
 
     msg_count = 0
 
-    dn = DataNet(api_key=API_KEY, api_url=API_URL, ws_url=WS_URL)
+    dn = DataNet(
+        api_key=API_KEY,
+        device_id=DEVICE_ID,
+        client_id="datanet-serial-bridge-python",
+    )
 
     @dn.on("connect")
     async def on_connect() -> None:
@@ -182,8 +188,6 @@ def main() -> None:
     print("DataNet Arduino Serial Bridge (Python)")
     print("───────────────────────────────────────")
     print(f"Channel : {CHANNEL}{'.<sensor>' if ROUTE_BY_SENSOR else ''}")
-    print(f"API URL : {API_URL}")
-    print(f"WS URL  : {WS_URL}")
     print()
 
     port_path = SERIAL_PORT
