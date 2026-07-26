@@ -19,8 +19,8 @@ Each directory is self-contained and uses published SDK packages — no monorepo
 | [`nextjs`](nextjs) | `@datanet/core` | **Advanced / full application** Next.js 14 Live Room |
 | [`react-native`](react-native) | `@datanet/core` | **Advanced / full application** bare React Native Live Room for iOS and Android |
 | [`python/sensor-publisher`](python/sensor-publisher) | `datanet-sdk` | Simulated sensor publisher in Python |
-| [`arduino/serial-sensor`](arduino/serial-sensor) | — | Arduino sketch emitting JSON readings over USB serial |
-| [`arduino/serial-bridge`](arduino/serial-bridge) | `@datanet/core` / `datanet-sdk` | Node.js and Python bridges forwarding serial JSON to DataNet |
+| [`arduino/SerialSensor`](arduino/SerialSensor) | — | Arduino-side sketch emitting JSON readings over USB serial |
+| [`arduino/serial-bridge`](arduino/serial-bridge) | `@datanet/core` / `datanet-sdk` | Complete Node.js and Python setup for forwarding Arduino serial JSON to DataNet |
 
 ---
 
@@ -128,6 +128,20 @@ pip install datanet-sdk
 cp .env.example .env    # add your credentials
 python publish.py
 ```
+
+### Arduino USB serial bridge
+
+Use this path for an Uno or another Arduino without network hardware. Upload
+the serial-sensor sketch, then run either the Node.js or Python bridge on the
+USB-connected computer:
+
+```bash
+arduino/SerialSensor/SerialSensor.ino
+arduino/serial-bridge/
+```
+
+See the [`arduino/serial-bridge` guide](arduino/serial-bridge/README.md) for
+board upload, dependency installation, serial-port selection, and run steps.
 
 ---
 
